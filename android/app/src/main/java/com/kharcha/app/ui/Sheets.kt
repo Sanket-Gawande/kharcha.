@@ -190,6 +190,7 @@ fun EditSheet(
     onDismiss: () -> Unit,
 ) {
     val k = K
+    val haptics = rememberHaptics()
     var amount by remember { mutableStateOf(rupees(expense.amount).removePrefix("₹").replace(",", "")) }
     var note by remember { mutableStateOf(expense.note) }
     var cat by remember { mutableStateOf(expense.category) }
@@ -213,7 +214,7 @@ fun EditSheet(
                     Modifier.height(40.dp).clip(RoundedCornerShape(20.dp))
                         .background(if (sel) k.selectedBg else k.field)
                         .border(1.5.dp, if (sel) k.violetText else k.line, RoundedCornerShape(20.dp))
-                        .clickable(role = Role.Button) { cat = name }
+                        .clickable(role = Role.Button) { haptics.tap(); cat = name }
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

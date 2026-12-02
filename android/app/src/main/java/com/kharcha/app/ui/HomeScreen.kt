@@ -73,6 +73,7 @@ private fun buildFeed(items: List<Expense>, pending: List<Expense>): List<FeedRo
 @Composable
 fun HomeScreen(vm: AppViewModel) {
     val k = K
+    val haptics = rememberHaptics()
     val home = vm.home
     var showCategories by remember { mutableStateOf(false) }
     var showBudget by remember { mutableStateOf(false) }
@@ -151,7 +152,12 @@ fun HomeScreen(vm: AppViewModel) {
                 fun send() {
                     val problem = vm.submit(input)
                     hint = problem
-                    if (problem == null) input = ""
+                    if (problem == null) {
+                        haptics.confirm()
+                        input = ""
+                    } else {
+                        haptics.reject()
+                    }
                 }
                 Row(
                     Modifier
@@ -192,7 +198,7 @@ fun HomeScreen(vm: AppViewModel) {
         CategorySheet(
             categories = categories,
             selected = vm.category,
-            onPick = { vm.pickCategory(it); showCategories = false },
+            onPick = { haptics.tap(); vm.pickCategory(it); showCategories = false },
             onAdd = { vm.addCategory(it); showCategories = false },
             onDismiss = { showCategories = false },
         )
@@ -213,7 +219,7 @@ fun HomeScreen(vm: AppViewModel) {
             expense = e,
             categories = categories,
             onSave = { amount, note, cat, date -> vm.updateExpense(e, amount, note, cat, date); editing = null },
-            onDelete = { vm.deleteExpense(e); editing = null },
+            onDelete = { haptics.heavy(); vm.deleteExpense(e); editing = null },
             onDismiss = { editing = null },
         )
     }

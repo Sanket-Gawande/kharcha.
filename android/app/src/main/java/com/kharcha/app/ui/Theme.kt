@@ -61,7 +61,15 @@ data class KColors(
     val circleB = Color(0xFF5A20E0)
     val critical = Color(0xFFDC3C3D)
 
-    fun categoryColor(index: Int): Color = if (index in categories.indices) categories[index] else otherCategory
+    fun categoryColor(index: Int): Color = when {
+        index < 0 -> otherCategory
+        index < categories.size -> categories[index]
+        else -> {
+            // Golden-angle steps keep each extra category's hue far from its neighbours.
+            val hue = (17f + (index - categories.size) * 137.508f) % 360f
+            if (dark) Color.hsl(hue, 0.72f, 0.62f) else Color.hsl(hue, 0.68f, 0.47f)
+        }
+    }
 }
 
 val LightColors = KColors(

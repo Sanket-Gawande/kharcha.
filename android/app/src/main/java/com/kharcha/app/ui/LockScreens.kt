@@ -37,8 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,14 +58,14 @@ fun SetupScreen(vm: AppViewModel) {
     var first by remember { mutableStateOf("") }
     var entry by remember { mutableStateOf("") }
     val shake = remember { Animatable(0f) }
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
 
     // Confirm step can't survive process death without the first PIN.
     if (step == SetupStep.Confirm && first.isEmpty() && !vm.setupExisting) step = SetupStep.Create
 
     LaunchedEffect(vm.setupErrorTick) {
         if (vm.setupErrorTick == 0) return@LaunchedEffect
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        haptics.reject()
         shake.shake()
         entry = ""
     }
@@ -202,11 +200,13 @@ fun LockScreen(vm: AppViewModel, onBiometric: () -> Unit) {
     val k = K
     var pin by remember { mutableStateOf("") }
     val shake = remember { Animatable(0f) }
+    val haptics = rememberHaptics()
 
     LaunchedEffect(Unit) { if (vm.biometricReady) onBiometric() }
     LaunchedEffect(vm.lockError) {
         if (vm.lockError != null) {
             pin = ""
+            haptics.reject()
             shake.shake()
         }
     }
@@ -270,16 +270,17 @@ private fun PinDots(filled: Int, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PinPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, left: (@Composable () -> Unit)? = null) {
+    val haptics = rememberHaptics()
     Column(Modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf("123", "456", "789").forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                row.forEach { d -> PadKey(d.toString()) { onDigit(d) } }
+                row.forEach { d -> PadKey(d.toString()) { haptics.tap(); onDigit(d) } }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             if (left != null) left() else Spacer(Modifier.size(72.dp))
-            PadKey("0") { onDigit('0') }
-            PadIcon(KIcons.Backspace, "Delete digit", onDelete)
+            PadKey("0") { haptics.tap(); onDigit('0') }
+            PadIcon(KIcons.Backspace, "Delete digit") { haptics.tap(); onDelete() }
         }
     }
 }
