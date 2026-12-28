@@ -1,5 +1,6 @@
 import { collections } from "./db";
 import { ApiError } from "./http";
+import type { AttemptDoc } from "./types";
 
 /**
  * Failure counters stored in MongoDB, so limits hold across every serverless
@@ -18,7 +19,10 @@ const KEEP_FOR_MS = 48 * 3600 * 1000;
 
 export async function assertNotLocked(key: string): Promise<void> {
   const { attempts } = await collections();
-  const doc = await attempts.findOne({ _id: key });
+  throwIfLocked(await attempts.findOne({ _id: key }));
+}
+
+export function throwIfLocked(doc: AttemptDoc | null): void {
   if (doc?.lockedUntil && doc.lockedUntil.getTime() > Date.now()) {
     const retryAfterSec = Math.ceil((doc.lockedUntil.getTime() - Date.now()) / 1000);
     throw new ApiError(429, "locked", "Too many attempts. Try again later.", { retryAfterSec });

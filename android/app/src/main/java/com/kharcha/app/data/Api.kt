@@ -76,6 +76,11 @@ class Api(private val baseUrl: String, private val token: () -> String?) {
 
     private fun <T> enc(s: KSerializer<T>, v: T): String = json.encodeToString(s, v)
 
+    /** Wakes the server and opens the connection the login will reuse. */
+    suspend fun warmUp() {
+        call("GET", "/api/health?warm=1", ErrorBody.serializer())
+    }
+
     suspend fun register(pin: String, deviceName: String) =
         call("POST", "/api/auth/register", RegisterResponse.serializer(),
             enc(RegisterRequest.serializer(), RegisterRequest(pin, deviceName)))

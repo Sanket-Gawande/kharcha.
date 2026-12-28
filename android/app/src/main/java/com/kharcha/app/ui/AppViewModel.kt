@@ -148,6 +148,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun warmUp() {
+        viewModelScope.launch { runCatching { api.warmUp() } }
+    }
+
     fun unlockWithPin(pin: String) {
         if (busy) return
         busy = true

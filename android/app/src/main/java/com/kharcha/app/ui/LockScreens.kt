@@ -202,7 +202,10 @@ fun LockScreen(vm: AppViewModel, onBiometric: () -> Unit) {
     val shake = remember { Animatable(0f) }
     val haptics = rememberHaptics()
 
-    LaunchedEffect(Unit) { if (vm.biometricReady) onBiometric() }
+    LaunchedEffect(Unit) {
+        vm.warmUp()
+        if (vm.biometricReady) onBiometric()
+    }
     LaunchedEffect(vm.lockError) {
         if (vm.lockError != null) {
             pin = ""

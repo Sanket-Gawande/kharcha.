@@ -3,7 +3,7 @@ import { issueToken } from "@/lib/auth";
 import { collections } from "@/lib/db";
 import { safeEqual, sha256, verifyPin } from "@/lib/crypto";
 import { ApiError, clientIp, json, readJson, route } from "@/lib/http";
-import { assertNotLocked, clearFailures, POLICIES, recordFailure } from "@/lib/rateLimit";
+import { clearFailures, POLICIES, recordFailure, throwIfLocked } from "@/lib/rateLimit";
 import { idSchema, pinSchema } from "@/lib/validate";
 
 export const runtime = "nodejs";
@@ -18,21 +18,25 @@ const Body = z.object({
 /** PIN (typed, or released by fingerprint/face on the phone) + this phone's device secret → short-lived token. */
 export const POST = route(async (req) => {
   const ipKey = `login:ip:${clientIp(req)}`;
-  await assertNotLocked(ipKey);
   const body = await readJson(req, Body);
+  const pinKey = `pin:device:${body.deviceId}`;
 
-  const { devices, owner } = await collections();
-  const device = await devices.findOne({ _id: body.deviceId });
+  const { devices, owner, attempts } = await collections();
+  const [ipAttempts, pinAttempts, device, ownerDoc] = await Promise.all([
+    attempts.findOne({ _id: ipKey }),
+    attempts.findOne({ _id: pinKey }),
+    devices.findOne({ _id: body.deviceId }),
+    owner.findOne({ _id: "owner" }),
+  ]);
+
+  throwIfLocked(ipAttempts);
   const deviceOk = !!device && !device.revoked && safeEqual(sha256(body.deviceSecret), device.secretHash);
   if (!deviceOk) {
     await recordFailure(ipKey, POLICIES.ip);
     throw new ApiError(401, "invalid_device", "This phone isn't registered. Set it up again.");
   }
 
-  const pinKey = `pin:device:${body.deviceId}`;
-  await assertNotLocked(pinKey);
-
-  const ownerDoc = await owner.findOne({ _id: "owner" });
+  throwIfLocked(pinAttempts);
   if (!ownerDoc) throw new ApiError(401, "invalid_device", "This phone isn't registered. Set it up again.");
 
   if (!(await verifyPin(body.pin, ownerDoc.pinHash))) {

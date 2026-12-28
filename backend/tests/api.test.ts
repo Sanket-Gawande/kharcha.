@@ -74,6 +74,12 @@ describe("health", () => {
     expect(r.body.ok).toBe(true);
     expect(r.headers.get("cache-control")).toBe("no-store");
   });
+
+  it("warms up without leaking anything extra", async () => {
+    const r = await call(health.GET, "GET", "/api/health?warm=1");
+    expect(r.status).toBe(200);
+    expect(Object.keys(r.body).sort()).toEqual(["ok", "service", "time"]);
+  });
 });
 
 describe("registration", () => {
