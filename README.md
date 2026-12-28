@@ -5,6 +5,20 @@ A personal expense tracker: add spends like chat messages, see where your money 
 - `backend/` is a Next.js API for Vercel, backed by MongoDB.
 - `android/` is a native Kotlin + Jetpack Compose app. It's small, starts fast and is Android only.
 
+| Add a spend | See where it went |
+|:---:|:---:|
+| <img src="docs/add-spend.gif" width="270" alt="Typing 250, lunch and 1200 cab home; the amount left updates right away"> | <img src="docs/insights.gif" width="270" alt="Insights: budget pace, spending by category, a day-by-day calendar and the last 6 months"> |
+
+It follows the phone's light or dark theme:
+
+<p align="center">
+  <img src="docs/light-home.png" width="240" alt="Home in light mode">
+  <img src="docs/light-insights.png" width="240" alt="Insights in light mode">
+  <img src="docs/light-calendar.png" width="240" alt="Day-by-day calendar and monthly totals in light mode">
+</p>
+
+<sub>All amounts shown are sample data.</sub>
+
 ---
 
 ## 1. Run the backend locally
